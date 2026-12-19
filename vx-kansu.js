@@ -53,7 +53,10 @@ var css=`
 .vxp .ft .cr{font-size:10.5px;color:#868e96;margin-left:auto}
 .vxp .try{display:none;background:#16a34a;box-shadow:0 2px 0 #0f7a36}
 .vxp .try.on{display:inline-block;animation:vxpop .45s cubic-bezier(.3,1.7,.6,1)}
-@media(max-width:700px){.vxp .bd .st:not(.now){display:none}.vxp .bd{min-height:0}.vxp .qq{font-size:.95em}.vxp .wk{flex-direction:column-reverse}.vxp .fg{flex:none;max-width:100%;width:100%}.vxp .fg svg.graph{max-width:250px}}
+.vxp.dynm .wk{flex-direction:column-reverse}.vxp.dynm .fg{flex:none;max-width:none;width:100%}.vxp.dynm .bd{max-height:20vh}.vxp.dynm .qq{max-height:11vh}.vxp .fg .dyn svg.graph{max-height:28vh}.vxp .fg .dyn-info,.vxp .fg .dyn-note{font-size:.9em;line-height:1.6;margin:2px 0}
+.vxp .fg .dyn-title,.vxp .fg .dyn input,.vxp .fg .dyn-btns,.vxp .fg .dyn-times{display:none}.vxp .fg .dyn{margin:0;padding:6px;border:2px solid #e9d8a6;border-radius:12px}.vxp .fg .dyn svg.graph{max-width:100%}
+.vxp .scn .fg2{flex:1 1 55%;min-width:0}.vxp .scn .gr2{flex:1 1 45%;min-width:0}.vxp .scn svg.graph{margin:0 auto}
+@media(max-width:700px){.vxp .wk.scn{flex-direction:column;align-items:center}.vxp .scn .fg2,.vxp .scn .gr2{flex:none;width:100%}.vxp .scn .gr2 svg.graph{max-width:270px}.vxp .bd .st:not(.now){display:none}.vxp .bd{min-height:0}.vxp .qq{font-size:.95em}.vxp .wk{flex-direction:column-reverse}.vxp .fg{flex:none;max-width:100%;width:100%}.vxp .fg svg.graph{max-width:250px}}
 `;
 var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 var base=(document.currentScript&&document.currentScript.src)||'';
@@ -72,12 +75,14 @@ function open(ex,d,box){
   var P=ov.querySelector('.vxp'),bd=P.querySelector('.bd'),fg=P.querySelector('.fg'),bub=P.querySelector('.bub'),qz=P.querySelector('.qz'),bar=P.querySelector('.bar b'),pb=P.querySelector('[data-p]');
   var dots=[].slice.call(P.querySelectorAll('.dots i'));
   var au=new Audio(),fx=new Audio();au.preload='none';
-  var cur=-1,playing=false,waitQ=false,lastG=null;
+  var cur=-1,playing=false,waitQ=false,lastG=null,DY=null,DR=null;
+  if(d.dyn&&typeof dynWidget==='function'&&window[d.dyn.cfg]){DY=dynWidget(window[d.dyn.cfg]);fg.appendChild(DY);DR=DY.querySelector('input');P.classList.add('dynm');}
+  function setX(r){if(!DY||cur<0)return;var a=d.dyn.r[cur],x=a[0]+(a[1]-a[0])*Math.max(0,Math.min(1,r));DR.value=x;DR.oninput();}
   function board(k){
     var h='';for(var i=0;i<=k;i++){var lab=(i===n-1&&n>1)?'答え':'STEP '+(i+1);h+='<div class="st'+(i===k?' now':'')+'"><span class="badge">'+lab+'</span>'+fmt(S[i].t)+'</div>';}
     bd.innerHTML=h;var nw=bd.querySelector('.now');if(nw)requestAnimationFrame(function(){bd.scrollTop=Math.max(0,nw.offsetTop-8);});
     var g=ex.g||null;for(var j=0;j<=k;j++)if(S[j].g)g=S[j].g;
-    if(g!==lastG){lastG=g;fg.innerHTML=g?graph(g):'';}
+    if(!DY&&g!==lastG){lastG=g;fg.innerHTML=g?graph(g):'';}
   }
   function show(k,p){var t=d.s[k],m=Math.round(t.length*p);bub.innerHTML=esc(t.slice(0,m))+'<span class="rest">'+esc(t.slice(m))+'</span>';}
   function setPlay(on){playing=on;P.classList.toggle('play',on);pb.textContent=on?'⏸ 一時停止':(cur>=n-1&&au.ended?'↻ もう一度':'▶ つづき');}
@@ -99,11 +104,11 @@ function open(ex,d,box){
     dots.forEach(function(e,i){e.classList.toggle('on',i===k);});board(k);show(k,0);bar.style.width='0';
     P.querySelector('.try').classList.toggle('on',k===n-1);
     au.src=d.a[k];if(d.a[k+1]){var pre=new Audio();pre.preload='auto';pre.src=d.a[k+1];}
-    if(auto)au.play().then(function(){setPlay(true);}).catch(function(){show(k,1);setPlay(false);if(hasQ(k))quiz(k);});
-    else{au.pause();show(k,1);setPlay(false);if(hasQ(k))quiz(k);}
+    if(auto){setX(0);au.play().then(function(){setPlay(true);}).catch(function(){setX(1);show(k,1);setPlay(false);if(hasQ(k))quiz(k);});}
+    else{au.pause();setX(1);show(k,1);setPlay(false);if(hasQ(k))quiz(k);}
   }
-  au.addEventListener('timeupdate',function(){if(!au.duration)return;var r=au.currentTime/au.duration;bar.style.width=(r*100)+'%';show(cur,Math.min(1,r*1.08));});
-  au.addEventListener('ended',function(){show(cur,1);bar.style.width='100%';
+  au.addEventListener('timeupdate',function(){if(!au.duration)return;var r=au.currentTime/au.duration;bar.style.width=(r*100)+'%';show(cur,Math.min(1,r*1.08));setX(r*1.12);});
+  au.addEventListener('ended',function(){show(cur,1);setX(1);bar.style.width='100%';
     if(hasQ(cur)){setPlay(false);pb.textContent='▶ つづき';quiz(cur);return;}
     if(cur<n-1)setTimeout(function(){if(playing)go(cur+1,true);},650);else setPlay(false);});
   pb.onclick=function(){if(playing){au.pause();setPlay(false);return;}
@@ -136,5 +141,90 @@ window.buildExample=function(ex,idx){
     var q=box.querySelector('.q');if(q)q.after(b);else box.prepend(b);
   }catch(e){console.warn(e);}
   return box;
+};
+})();
+
+/* ===== 解説欄の場面つきポップ（動点と面積）：window.VXS={title,scenes:[{s,a,b,x0,x1,fig,gr,q}]} ===== */
+(function(){
+var Z=window.VXS;if(!Z||typeof window.render!=='function')return;
+var W=6,H=4,V={A:[0,4],B:[0,0],C:[6,0],D:[6,4]},TM=[0,2,5,7],SEG=[[[0,0],[2,12]],[[2,12],[5,12]],[[5,12],[7,0]]];
+function pos(x){var d=Math.max(0,Math.min(14,2*x));if(d<=4)return [0,4-d];if(d<=10)return [d-4,0];return [6,d-10];}
+function area(x){return 6*(4-pos(x)[1])/2;}
+function seg(x){return x<2?0:(x<5?1:2);}
+var sc=34,ox=70,oy=40;function X(x){return ox+x*sc;}function Y(y){return oy+(H-y)*sc;}
+function fig(x,f){
+  x=Math.round(x*10)/10;var P=pos(x),s='<svg class="graph" viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg" style="max-width:400px">';
+  s+='<polygon points="'+['A','B','C','D'].map(function(n){return X(V[n][0])+','+Y(V[n][1]);}).join(' ')+'" fill="#fff" stroke="#333" stroke-width="2.6"/>';
+  (f.hl||[]).forEach(function(e){var a=V[e[0]],b=V[e[1]];s+='<line x1="'+X(a[0])+'" y1="'+Y(a[1])+'" x2="'+X(b[0])+'" y2="'+Y(b[1])+'" stroke="#2a6fb0" stroke-width="7" stroke-opacity=".45" stroke-linecap="round"/>';});
+  if(f.tri)s+='<polygon points="'+X(0)+','+Y(4)+' '+X(P[0])+','+Y(P[1])+' '+X(6)+','+Y(4)+'" fill="#e07a1f" fill-opacity=".3" stroke="#e07a1f" stroke-width="2"/>';
+  if(f.base)s+='<line x1="'+X(0)+'" y1="'+Y(4)+'" x2="'+X(6)+'" y2="'+Y(4)+'" stroke="#1f8a4c" stroke-width="5"/><text x="'+X(3)+'" y="'+(Y(4)-8)+'" font-size="13" font-weight="bold" fill="#1f8a4c" text-anchor="middle">底辺 AD ＝ 6</text>';
+  if(f.h&&P[1]<4-1e-6){s+='<line x1="'+X(P[0])+'" y1="'+Y(P[1])+'" x2="'+X(P[0])+'" y2="'+Y(4)+'" stroke="#c0392b" stroke-width="3.5" stroke-dasharray="6 4"/>';
+    var lx=P[0]<3?X(P[0])+8:X(P[0])-8,an=P[0]<3?'start':'end';s+='<text x="'+lx+'" y="'+(Y((P[1]+4)/2)+5)+'" font-size="13" font-weight="bold" fill="#c0392b" text-anchor="'+an+'" stroke="#fff" stroke-width="3" paint-order="stroke">'+f.h+'</text>';}
+  var pl={A:[X(0)-6,Y(4)-6,'end'],B:[X(0)-6,Y(0)+17,'end'],C:[X(6)+6,Y(0)+17,'start'],D:[X(6)+6,Y(4)-6,'start']};
+  ['A','B','C','D'].forEach(function(n,k){var a=pl[n];s+='<text x="'+a[0]+'" y="'+a[1]+'" font-size="14" font-weight="bold" fill="#14503f" text-anchor="'+a[2]+'">'+n+((f.times||0)>=k&&k>0?'<tspan font-size="12" fill="#a8480a">（'+TM[k]+'秒後）</tspan>':(k===0&&f.times?'<tspan font-size="12" fill="#a8480a">（出発）</tspan>':''))+'</text>';});
+  s+='<text x="'+X(3)+'" y="'+(Y(0)+18)+'" font-size="12" fill="#555" text-anchor="middle">6 cm</text><text x="'+(X(0)-8)+'" y="'+(Y(2)+4)+'" font-size="12" fill="#555" text-anchor="end">4 cm</text>';
+  s+='<circle cx="'+X(P[0])+'" cy="'+Y(P[1])+'" r="8" fill="#d4561f" stroke="#fff" stroke-width="2"/><text x="'+(X(P[0])+(P[0]>3?-12:10))+'" y="'+(Y(P[1])+(P[1]<1?-10:18))+'" font-size="16" font-weight="bold" fill="#d4561f" text-anchor="'+(P[0]>3?'end':'start')+'" stroke="#fff" stroke-width="3" paint-order="stroke">P</text>';
+  s+='<text x="200" y="238" font-size="14" text-anchor="middle" fill="#333"><tspan font-weight="bold">x ＝ '+(Math.round(x*10)/10)+' 秒</tspan>　△APD ＝ <tspan font-weight="bold" fill="#d4561f">'+(Math.round(area(x)*10)/10)+' cm²</tspan></text>';
+  return s+'</svg>';
+}
+function gr(x,m){
+  var g={tg:true,xmax:8,ymax:18,xs:1,ys:2,xl:'時間 x（秒）',yl:'面積 y（cm²）',segs:[],pts:[],txt:[]};
+  if(m==='div'){[2,5,7].forEach(function(t){g.segs.push({p:[[t,0],[t,17]],c:'#2a6fb0',dash:true,w:2});});
+    g.txt.push({x:0.7,y:15.5,t:'①',c:'#2a6fb0',s:16},{x:3.2,y:15.5,t:'②',c:'#2a6fb0',s:16},{x:5.7,y:15.5,t:'③',c:'#2a6fb0',s:16});}
+  if(m==='trace'||m==='all'){
+    SEG.forEach(function(p){g.segs.push({p:p,c:'#c9c9c9',dash:true,w:2});});
+    var k=seg(x);for(var i=0;i<3;i++){if(m==='all'||i<k)g.segs.push({p:SEG[i],c:'#2a6fb0',w:3.6});else if(i===k)g.segs.push({p:[SEG[i][0],[x,area(x)]],c:'#2a6fb0',w:3.6});}
+    for(i=0;i<3;i++){if(m==='all'||x>TM[i]+1e-9)g.txt.push({x:(SEG[i][0][0]+SEG[i][1][0])/2-0.2,y:(SEG[i][0][1]+SEG[i][1][1])/2+1.4,t:'①②③'.charAt(i),c:'#2a6fb0',s:15});}
+    if(m==='all')[[0,0],[2,12],[5,12],[7,0]].forEach(function(p){g.pts.push([p[0],p[1],'('+p[0]+', '+p[1]+')','#d4561f']);});
+    else{g.ic=[[x,area(x),'']];g.guides=[[x,area(x)]];}
+  }
+  return graph(g);
+}
+function esc(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+var base=(document.currentScript&&document.currentScript.src)||'',LIB=base.replace(/[^\/]*$/,'');
+function open(){
+  var S=Z.scenes,n=S.length,ov=document.createElement('div');ov.className='vxo';
+  ov.innerHTML='<div class="vxp" role="dialog"><div class="hd"><div class="ava">めたん</div><div class="tt">🔊 動点と面積　図で解説</div><button class="x" data-x>✕ とじる</button></div>'+
+  '<div class="wk scn"><div class="fg2"></div><div class="gr2"></div></div>'+
+  '<div class="bd" style="margin:8px 14px 0;max-height:none;min-height:0"></div><div class="bub">▶ を押すと、めたんが説明します。</div><div class="qz"></div><div class="bar"><b></b></div>'+
+  '<div class="ctl"><button data-p>▶ 解説スタート</button><button class="g" data-b>◀ 前</button><button class="g" data-n>次 ▶</button><span class="dots">'+S.map(function(_,i){return '<i data-i="'+i+'"></i>';}).join('')+'</span></div>'+
+  '<div class="ft"><span class="cr">VOICEVOX:四国めたん</span></div></div>';
+  document.body.appendChild(ov);document.body.style.overflow='hidden';
+  var P=ov.querySelector('.vxp'),F=P.querySelector('.fg2'),G=P.querySelector('.gr2'),bd=P.querySelector('.bd'),bub=P.querySelector('.bub'),qz=P.querySelector('.qz'),bar=P.querySelector('.bar b'),pb=P.querySelector('[data-p]');
+  var dots=[].slice.call(P.querySelectorAll('.dots i')),au=new Audio(),fx=new Audio(),cur=-1,playing=false,waitQ=false;
+  function draw(r){var s=S[cur],x=s.x0+(s.x1-s.x0)*r;F.innerHTML=fig(x,s.fig);G.innerHTML=gr(x,s.gr);}
+  function show(p){var t=S[cur].s,m=Math.round(t.length*p);bub.innerHTML=esc(t.slice(0,m))+'<span class="rest">'+esc(t.slice(m))+'</span>';}
+  function setPlay(on){playing=on;P.classList.toggle('play',on);pb.textContent=on?'⏸ 一時停止':(cur>=n-1&&au.ended?'↻ もう一度':'▶ つづき');}
+  function quiz(k){var Q=S[k].q;waitQ=true;
+    qz.innerHTML='<div class="k">🤔 '+fmt(Q.ask)+'</div>'+Q.opts.map(function(o,i){return '<button data-o="'+i+'">'+fmt(o)+'</button>';}).join('')+'<div class="hint"></div>';qz.classList.add('on');
+    [].forEach.call(qz.querySelectorAll('[data-o]'),function(b){b.onclick=function(){if(!waitQ)return;var i=+b.dataset.o;
+      if(i===Q.ok){b.classList.add('ok');waitQ=false;fx.src=LIB+'voice/ok.mp3';fx.play().catch(function(){});qz.querySelector('.hint').innerHTML='<span style="color:#2b8a3e">⭕ 正解です！</span>';setTimeout(function(){qz.classList.remove('on');go(k+1,true);},1500);}
+      else{b.classList.remove('ng');void b.offsetWidth;b.classList.add('ng');fx.src=LIB+'voice/ng.mp3';fx.play().catch(function(){});qz.querySelector('.hint').innerHTML='💡 '+fmt(Q.hint);}};});}
+  function go(k,auto){if(k<0||k>=n)return;cur=k;waitQ=false;qz.classList.remove('on');
+    dots.forEach(function(e,i){e.classList.toggle('on',i===k);});bd.innerHTML=fmt(S[k].b);show(0);bar.style.width='0';
+    au.src=S[k].a;if(auto){draw(0);au.play().then(function(){setPlay(true);}).catch(function(){draw(1);show(1);setPlay(false);if(S[k].q)quiz(k);});}
+    else{au.pause();draw(1);show(1);setPlay(false);if(S[k].q)quiz(k);}}
+  au.addEventListener('timeupdate',function(){if(!au.duration)return;var r=au.currentTime/au.duration;bar.style.width=(r*100)+'%';show(Math.min(1,r*1.08));draw(Math.min(1,r*1.1));});
+  au.addEventListener('ended',function(){show(1);draw(1);bar.style.width='100%';if(S[cur].q){setPlay(false);pb.textContent='▶ つづき';quiz(cur);return;}
+    if(cur<n-1)setTimeout(function(){if(playing)go(cur+1,true);},800);else setPlay(false);});
+  pb.onclick=function(){if(playing){au.pause();setPlay(false);return;}if(cur<0||(cur===n-1&&au.ended)){go(0,true);return;}if(waitQ)return;if(au.ended){go(cur+1,true);return;}au.play().then(function(){setPlay(true);}).catch(function(){});};
+  P.querySelector('[data-b]').onclick=function(){go(Math.max(0,cur-1),playing);};
+  P.querySelector('[data-n]').onclick=function(){if(waitQ)return;go(Math.min(n-1,cur+1),playing);};
+  dots.forEach(function(e){e.onclick=function(){go(+e.dataset.i,playing);};});
+  function close(){au.pause();fx.pause();ov.remove();document.body.style.overflow='';document.removeEventListener('keydown',kd);}
+  function kd(e){if(e.key==='Escape')close();}document.addEventListener('keydown',kd);
+  P.querySelector('[data-x]').onclick=close;ov.addEventListener('click',function(e){if(e.target===ov)close();});
+  go(0,true);
+}
+var orig=window.render;
+window.render=function(){orig.apply(this,arguments);
+  try{if(typeof cur==='undefined'||cur<0||U[cur].title!==Z.title)return;
+    var hs=document.querySelectorAll('h3.sec'),card=null;for(var i=0;i<hs.length;i++){if(hs[i].textContent.indexOf('解説')===0){card=hs[i].nextElementSibling;break;}}
+    if(!card)return;
+    var b=document.createElement('div');b.className='vxb';
+    b.innerHTML='<div class="ava">めたん</div><span class="t">図と音声で解説（点Pが動きます）</span><button type="button">▶ ポップ解説をひらく</button><span class="cr">VOICEVOX:四国めたん</span>';
+    b.querySelector('button').onclick=open;card.prepend(b);
+    if(typeof dynWidget==='function'&&typeof DC2!=='undefined'){var h=document.createElement('p');h.style.margin='14px 0 4px';h.innerHTML='<b>▼ 自分で動かしてみよう</b>（長方形 AB＝4 cm、BC＝6 cm、点Pは毎秒 2 cm。△APD の面積）';card.appendChild(h);card.appendChild(dynWidget(DC2));}
+  }catch(e){console.warn(e);}
 };
 })();
