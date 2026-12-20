@@ -3216,6 +3216,8 @@ function render(){
   if(cur<U.length-1) pg.appendChild(nb); else pg.appendChild(document.createElement('span'));
   main.appendChild(pg);
 }
+/* 目次ページから #u5 のように単元番号を指定して開けるようにする */
+(function(){ var m=location.hash.match(/^#u(\d+)$/); if(m){ var k=+m[1]-1; if(k>=0&&k<U.length) cur=k; } })();
 render();
 
 </script>
