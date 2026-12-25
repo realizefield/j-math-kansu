@@ -61,6 +61,11 @@ svg.graph{width:100%;max-width:360px;display:block;margin:8px auto;background:#f
 .subq{margin:14px 0 4px;padding:4px 12px;border-left:6px solid var(--accent);background:#fff8e8;font-size:1rem;border-radius:0 8px 8px 0}
 .g-big{margin:26px 0 4px;padding:8px 14px;background:#14503f;color:#fff;font-size:18px;font-weight:bold;border-radius:8px;letter-spacing:.1em}
 .g-sec{font-size:1.05rem;font-weight:bold;color:var(--main-d);border-left:5px solid var(--main);padding-left:10px;margin:26px 0 10px}
+.pt-bar{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.pt-bar a{font-size:.85rem;font-weight:bold;text-decoration:none;padding:6px 12px;border-radius:14px;border:1.5px solid var(--main);background:#fff;color:var(--main-d)}
+.pt-bar a.p{background:var(--main);color:#fff}
+.pt-bar a.k{border-color:var(--line);color:var(--sub)}
+@media print{.pt-bar{display:none}}
 .u-list{display:flex;flex-direction:column;gap:8px}
 .u-card{display:flex;align-items:center;gap:12px;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;text-align:left;font-family:inherit;font-size:1rem;color:var(--ink);width:100%}
 .u-card:hover{border-color:var(--main);box-shadow:0 2px 8px rgba(0,0,0,.08)}
@@ -5632,9 +5637,15 @@ function renderIndex(){
   var nt=document.createElement('div'); nt.className='notice';
   nt.innerHTML='見たい単元をえらんで、押してください。はじめての人は、<b>1番から順番に</b>進みましょう。各単元は「ポイント → 解説 → 例題（ステップ）→ 実践演習 → 総合確認」の順です。<br>「座標」「y＝axのグラフ」「反比例のグラフ」の単元には、点を動かして置く<b>「点をおいてみよう」</b>があります。ぴったり置けると花吹雪が出ます。';
   main.appendChild(nt);
-  GROUPS.forEach(function(g){
+  GROUPS.forEach(function(g,gi){
     if(g.big){ var bg=document.createElement('div'); bg.className='g-big'; bg.textContent=g.big; main.appendChild(bg); }
     var t=document.createElement('div'); t.className='g-sec'; t.innerHTML=g.t+'<span class="u-sub" style="margin-left:2px">'+g.s+'</span>'; main.appendChild(t);
+    if(gi<7){ /* 章ごとのテキストと確認プリント(PDF) */
+      var pb=document.createElement('div'); pb.className='pt-bar';
+      var pu='https://realizefield.github.io/gamba_chugaku_seito/chugaku_tangen/kansu/u0'+(gi+1)+'_';
+      pb.innerHTML=[['','text','📖 テキスト'],['k','text_kaitou','テキストの解答'],['p','mondai','📝 確認プリント（A4表裏）'],['k','kaitou','プリントの解答']].map(function(x){return '<a class="'+x[0]+'" href="'+pu+x[1]+'.pdf" target="_blank" rel="noopener">'+x[2]+'</a>';}).join('');
+      main.appendChild(pb);
+    }
     var list=document.createElement('div'); list.className='u-list';
     g.u.forEach(function(i){
       var b=document.createElement('button'); b.className='u-card';
